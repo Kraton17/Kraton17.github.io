@@ -1,0 +1,24 @@
+/* Loaded only inside <noscript>. Without JavaScript nothing removes the boot
+   cover, nothing paints the station colours behind the text, and nothing fills
+   the interactive panels. This file makes the page a plain, readable document
+   instead. It is never fetched when scripts run. */
+
+/* 1. chrome that exists only to be driven by script */
+.boot,.cur,.pivot,.scan,.tty,.fab,.ask,#fx,.rail,.hud .ph{display:none!important}
+
+/* 2. the WebGL canvas normally paints the station colour. Let each station
+      paint its own, or dark text lands on a dark page. */
+.ch,footer{background:var(--bg)}
+.sheet,.wr,.game,.rows{box-shadow:none}
+
+/* 3. the hero name is fitted to its column by script. Without it, pick a size
+      that cannot overflow at any width. */
+@media(min-width:821px){.name .l1{font-size:19.4vw}.name .l2{font-size:11vw}}
+
+/* 4. panels that stay empty, and controls that cannot do anything */
+#pbBtn,#pbList,#pb .dimmed,#hashIn,#hashSamples,#hashOut,label[for=hashIn],
+.tri,.game,.teaser,.sam,#cp{display:none!important}
+
+/* 5. the no-script notes that replace them */
+.nojs-note{display:block!important;border-left:3px solid var(--acc);padding:10px 0 10px 14px;
+  font-size:16.5px;line-height:1.5;max-width:46em;margin:18px 0 0}
