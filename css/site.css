@@ -18,6 +18,14 @@ body{margin:0}
   --display:"Anton","Haettenschweiler","Impact","Arial Narrow Bold",sans-serif;
   --body:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"DM Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  /* LEADING SCALE for the display face. Measured from the Anton outlines:
+     caps reach .8672em above the baseline (round letters overshoot) and the
+     comma drops .1147em below it, so two stacked lines of caps with a comma
+     on the upper one touch at .982em of leading. Any display element whose
+     text can hold a comma, semicolon or bracket and can wrap uses
+     --lead-caps. --lead-tight is only for caps and full stops: .8672 plus
+     .0156em of round-letter overshoot, so it must never carry a comma. */
+  --lead-caps:1.02; --lead-tight:.9;
   --gl:max(20px,env(safe-area-inset-left,0px)); --gr:max(20px,env(safe-area-inset-right,0px));
 }
 *{box-sizing:border-box}
@@ -62,7 +70,7 @@ p{margin:0}
 .kick i{display:block;width:44px;height:2px;background:var(--fg)}
 .scrub{font-family:var(--display);font-size:clamp(120px,30vw,460px);line-height:.82;white-space:nowrap;text-transform:uppercase;color:transparent;-webkit-text-stroke:2px color-mix(in srgb,var(--fg) 24%,transparent);will-change:transform;user-select:none;margin:0 0 -0.06em;pointer-events:none}
 .scrubw{overflow:hidden}
-.say{font-family:var(--display);text-transform:uppercase;font-size:clamp(40px,7vw,104px);line-height:.92;letter-spacing:.005em;text-wrap:balance;max-width:14ch}
+.say{font-family:var(--display);text-transform:uppercase;font-size:clamp(40px,7vw,104px);line-height:var(--lead-caps);letter-spacing:.005em;text-wrap:balance;max-width:14ch}
 .say em{font-style:normal;color:var(--acc)}
 .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;margin-top:44px;align-items:start}
 .cols.solo{grid-template-columns:minmax(0,640px)}
@@ -75,11 +83,14 @@ p{margin:0}
 /* intro */
 #intro{display:flex;flex-direction:column;justify-content:flex-end;padding-block:120px 0}
 .name{font-family:var(--display);text-transform:uppercase;line-height:.84;margin:0}
-.name .ln{display:block;overflow:hidden;white-space:nowrap;padding-top:.06em}
+.name .ln{display:block;overflow:hidden;white-space:nowrap;padding-top:.06em;padding-bottom:.02em}
 .name .l1{font-size:25vw}.name .l2{font-size:15.2vw}
-.name .ch1{display:inline-block;animation:rise .9s cubic-bezier(.16,1,.3,1) both}
-.name .l2{color:transparent;-webkit-text-stroke:2px var(--fg)}
-@keyframes rise{from{transform:translateY(105%) rotate(6deg)}}
+.name .ch1{display:inline-block;animation:rise .72s cubic-bezier(.16,1,.3,1) both}
+.name .l2{color:transparent;-webkit-text-stroke:2px var(--fg);padding-bottom:calc(.02em + 1px)}
+/* 112 per cent, not 105: .name .ln now carries padding-bottom so the clip
+   edge sits below the glyph bottoms, and the letters have to start that
+   much further down to stay hidden behind it. Measured, not guessed. */
+@keyframes rise{from{transform:translateY(112%) rotate(6deg)}}
 .under{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin:26px 0 34px}
 .under p{font-size:clamp(20px,2.6vw,34px);line-height:1.15;font-weight:600;max-width:22em}
 .under p em{font-style:normal;color:var(--acc)}
@@ -139,7 +150,7 @@ p{margin:0}
 .game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
 @media(max-width:900px){.game{grid-template-columns:1fr}}
 .game svg{width:100%;height:auto;display:block}
-.edge{stroke:var(--fg);stroke-width:2.5;opacity:.45;transition:opacity .2s}
+.edge{stroke:var(--fg);stroke-width:2.5;opacity:.45;transition:opacity .24s cubic-bezier(.16,1,.3,1),stroke-width .24s cubic-bezier(.16,1,.3,1),stroke .24s ease}
 .edge.hotp{stroke:var(--acc);opacity:1;stroke-width:5;stroke-dasharray:10 8}
 .live .edge.hotp{animation:dash .8s linear infinite}
 .edge.cut{opacity:.25;stroke-dasharray:2 10}
@@ -154,7 +165,7 @@ p{margin:0}
 .fixes{display:grid}
 .fx{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;text-align:left;background:transparent;border:0;border-bottom:1px solid color-mix(in srgb,var(--fg) 35%,transparent);padding:9px 0;color:var(--fg);font-family:var(--body);font-size:15px;font-weight:600;cursor:pointer}
 .fx small{display:block;font-weight:400;opacity:.7;font-size:13px}
-.fx i{width:16px;height:16px;border:2px solid var(--fg);margin-top:3px;display:block}
+.fx i{width:16px;height:16px;border:2px solid var(--fg);margin-top:3px;display:block;transition:background .18s ease,border-color .18s ease}
 .fx[aria-pressed="true"] i{background:var(--acc);border-color:var(--acc)}
 .fx[aria-pressed="true"] span{text-decoration:line-through;text-decoration-thickness:2px}
 .fx:disabled{opacity:.4;cursor:not-allowed}
@@ -171,7 +182,7 @@ p{margin:0}
 .post h3{font-size:clamp(20px,2.3vw,28px);font-weight:600;line-height:1.15;transition:transform .25s cubic-bezier(.16,1,.3,1)}
 .post summary:hover h3{transform:translateX(10px);color:var(--acc)}
 .post .k{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
-.post .x{font-family:var(--display);font-size:30px;line-height:1;transition:transform .25s;text-align:right}
+.post .x{font-family:var(--display);font-size:30px;line-height:1;transition:transform .3s cubic-bezier(.16,1,.3,1);text-align:right}
 .post[open] .x{transform:rotate(45deg);color:var(--acc)}
 .post .bd{padding:0 0 26px 70px;display:grid;gap:12px;max-width:820px;font-size:17px}
 .post .bd b{font-weight:700}
@@ -192,7 +203,7 @@ p{margin:0}
 /* contact */
 .end{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;margin-top:70px;align-items:end}
 @media(max-width:900px){.end{grid-template-columns:1fr}}
-.hire{font-family:var(--display);text-transform:uppercase;font-size:clamp(70px,13vw,210px);line-height:.84}
+.hire{font-family:var(--display);text-transform:uppercase;font-size:clamp(70px,13vw,196px);line-height:var(--lead-tight)}
 .rows{border-top:2px solid var(--fg);margin-top:26px}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 40%,transparent);font-weight:600}
 .row>span:first-child{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:400;opacity:.75}
@@ -217,8 +228,8 @@ footer{position:relative;z-index:1;padding:22px var(--gr) 26px var(--gl);display
 .w::after{content:"";position:absolute;left:-.03em;right:-.03em;top:.08em;bottom:.03em;background:var(--fg);transform:scaleX(0);pointer-events:none}
 em .w::after{background:var(--acc)}
 .pre .w .wt{visibility:hidden}
-.ch:not(.pre) .w .wt{animation:txtIn .62s linear backwards;animation-delay:calc(var(--i,0)*75ms)}
-.ch:not(.pre) .w::after{animation:barIn .62s cubic-bezier(.7,0,.25,1) backwards;animation-delay:calc(var(--i,0)*75ms)}
+.ch:not(.pre) .w .wt{animation:txtIn var(--hd-dur) linear backwards;animation-delay:calc(var(--i,0)*var(--hd-stag))}
+.ch:not(.pre) .w::after{animation:barIn var(--hd-dur) cubic-bezier(.7,0,.25,1) backwards;animation-delay:calc(var(--i,0)*var(--hd-stag))}
 @keyframes txtIn{0%,49.9%{visibility:hidden}50%,100%{visibility:visible}}
 @keyframes barIn{0%{transform:scaleX(0);transform-origin:0 50%}46%{transform:scaleX(1);transform-origin:0 50%}54%{transform:scaleX(1);transform-origin:100% 50%}100%{transform:scaleX(0);transform-origin:100% 50%}}
 @media(hover:hover) and (pointer:fine){
@@ -237,7 +248,7 @@ em .w::after{background:var(--acc)}
 @media(max-width:800px){.tl3{grid-template-columns:1fr}.tl3 div+div{border-left:0;padding-left:0;border-top:1px solid color-mix(in srgb,var(--fg) 35%,transparent)}}
 /* boot card */
 .boot{position:fixed;inset:0;z-index:20;pointer-events:none}
-.boot i{position:absolute;left:0;right:0;height:50.5%;background:#0a0a0a;transition:transform .9s cubic-bezier(.76,0,.24,1)}
+.boot i{position:absolute;left:0;right:0;height:50.5%;background:#0a0a0a;transition:transform .62s cubic-bezier(.76,0,.24,1)}
 .boot i:first-child{top:0}.boot i:last-of-type{bottom:0}
 .boot.go i:first-child{transform:translateY(-101%)}.boot.go i:last-of-type{transform:translateY(101%)}
 .boot pre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;font-family:var(--mono);font-size:clamp(13px,1.6vw,18px);color:#f2efe6;line-height:1.9;transition:opacity .25s;width:min(86vw,460px)}
@@ -270,7 +281,7 @@ em .w::after{background:var(--acc)}
 .teaser h3{font-family:var(--display);text-transform:uppercase;font-size:clamp(34px,4vw,54px);line-height:.95}
 .teaser p{margin:10px 0 16px}
 .teaser .sam{margin-top:0}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.boot{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.boot{display:none}}
 
 /* DESCENT: the page is a flight. Sections are stations; the camera travels a 3D tunnel between them. */
 .ch{display:flex;align-items:center;min-height:125vh;padding-block:22vh 20vh}
@@ -284,7 +295,7 @@ em .w::after{background:var(--acc)}
 .hud .ph b{min-width:0}
 .depth{font-variant-numeric:tabular-nums;display:inline-block;min-width:6.5ch;text-align:right;contain:content}
 .rail{position:fixed;z-index:5;right:calc(14px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:grid;gap:14px}
-.rail a{display:block;width:12px;height:12px;border:2px solid var(--fg);transform:rotate(45deg);transition:transform .3s,background .3s}
+.rail a{display:block;width:12px;height:12px;border:2px solid var(--fg);transform:rotate(45deg);transition:transform .3s cubic-bezier(.16,1,.3,1),background .3s ease,border-color .3s ease}
 .rail a.on{background:var(--acc);border-color:var(--acc);transform:rotate(45deg) scale(1.5)}
 @media(max-width:820px){.rail{display:none}}
 @media(max-width:640px){.hud .ph #phl,.hud .ph span:nth-child(2){display:none}}
@@ -335,6 +346,24 @@ body{background:#0a0a0a}
 .nogl #fx,.nogl .grain{display:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+/* ===== MOTION SCALE, 2026-11-30 =====
+   One scale for the whole page, so a duration is a consequence of how far something travels
+   rather than a number picked per station.
+     --rv-long   a cover that crosses a whole block (scan, wipe, peel)
+     --rv-short  a move of a few pixels or a few per cent (slam, snap)
+     --rv-flick  the terminal flicker that rides on top of either
+     --rv-d      one stagger and one offset for every mechanic, capped so a long station
+                 never queues past the cap. Stagger belongs to the reading cadence, not to
+                 the mechanic, so all five share it.
+   Headline words run slightly ahead of the body blocks on purpose: the headline frames the
+   station, so it has to land first. */
+:root{--rv-long:.52s;--rv-short:.4s;--rv-flick:.38s;--rv-stag:55ms;--rv-off:190ms;--rv-cap:640ms;
+  --hd-dur:.46s;--hd-stag:52ms}
+/* --rv-d has to be declared on the element that carries --i. A custom property is substituted
+   where it is declared, so the same declaration on :root would resolve --i to its fallback of 0
+   and every block would share one delay. That is exactly what happened on the first attempt. */
+.r{--rv-d:min(calc(var(--i,0)*var(--rv-stag) + var(--rv-off)),var(--rv-cap))}
+
 /* BREACH PASS: how content arrives.
    Stations fly in from depth and out past the camera (one composited transform per panel), every block
    inside materialises with a terminal flicker, and the gap between stations is a live pivot readout. */
@@ -342,11 +371,11 @@ body{background:#0a0a0a}
 .live .kick::after{animation:blink 1s steps(1,end) infinite}
 @keyframes blink{0%{opacity:1}50%{opacity:0}}
 .pre .kick{clip-path:inset(0 100% 0 0)}
-.ch:not(.pre) .kick{animation:type .55s steps(26,end) backwards}
+.ch:not(.pre) .kick{animation:type .34s steps(26,end) backwards}
 @keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .pre .r,.pre .wr{opacity:0}
-.ch:not(.pre) .wr{animation:flick .5s steps(1,end) backwards;animation-delay:.3s}
-.ch:not(.pre) .r{animation:flick .42s steps(1,end) backwards;animation-delay:calc(var(--i,0)*70ms + 120ms)}
+.ch:not(.pre) .wr{animation:flick .42s steps(1,end) backwards;animation-delay:.22s}
+.ch:not(.pre) .r{animation:flick var(--rv-flick) steps(1,end) backwards;animation-delay:var(--rv-d)}
 @keyframes flick{0%{opacity:0}12%{opacity:1}24%{opacity:.15}36%{opacity:1}52%{opacity:.5}64%,100%{opacity:1}}
 @keyframes shove{from{transform:translate3d(-12px,0,0)}to{transform:translate3d(0,0,0)}}
 .pivot{position:fixed;z-index:2;inset:0;display:flex;align-items:center;padding-left:var(--gl);padding-right:var(--gr);pointer-events:none;opacity:0;visibility:hidden;color:var(--fg);will-change:transform,opacity;contain:layout style}
@@ -362,7 +391,7 @@ body{background:#0a0a0a}
 .cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin-top:34px}
 .case{border:2px solid var(--fg);background:var(--bg);padding:20px 20px 18px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .case .cid{font-size:11.5px;opacity:.85}
-.case h3{font-family:var(--display);text-transform:uppercase;font-size:clamp(26px,2.6vw,36px);line-height:1}
+.case h3{font-family:var(--display);text-transform:uppercase;font-size:clamp(26px,2.6vw,36px);line-height:var(--lead-caps)}
 .case p{font-size:16px;line-height:1.45}
 .case .tell{margin-top:auto;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--fg) 40%,transparent);font-size:15px}
 .case .tell a{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
@@ -383,7 +412,7 @@ body{background:#0a0a0a}
 #s2 .say em .wt,#s9 .next b{text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.08em}
 .hud{background:linear-gradient(var(--bg) 62%,transparent)}
 footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-.boot pre span:nth-child(2){animation-delay:.4s}.boot pre span:nth-child(3){animation-delay:.7s}.boot pre span:nth-child(4){animation-delay:1s}.boot pre span:first-child{animation-delay:.1s}
+.boot pre span:nth-child(2){animation-delay:.19s}.boot pre span:nth-child(3){animation-delay:.33s}.boot pre span:nth-child(4){animation-delay:.47s}.boot pre span:first-child{animation-delay:.05s}
 .hud .brand{font-weight:500}
 .gr{margin-top:12px}
 .introl{margin-bottom:10px}
@@ -412,8 +441,8 @@ html.lenis,html.lenis body{height:auto}
 .r:not(svg)::before{inset:-3px;background:var(--bg);transform:scaleY(0);transform-origin:50% 100%}
 .r:not(svg)::after{left:-3px;right:-3px;top:-3px;height:calc(100% + 6px);background:linear-gradient(var(--acc) 0 2px,color-mix(in srgb,var(--acc) 22%,transparent) 2px 14px,transparent 14px);opacity:0}
 .pre .r:not(svg)::before{transform:scaleY(1)}
-.ch:not(.pre) .r:not(svg)::before{animation:uncover .78s cubic-bezier(.65,0,.25,1) backwards;animation-delay:calc(var(--i,0)*70ms + 120ms)}
-.ch:not(.pre) .r:not(svg)::after{animation:scanhead .78s cubic-bezier(.65,0,.25,1) backwards;animation-delay:calc(var(--i,0)*70ms + 120ms)}
+.ch:not(.pre) .r:not(svg)::before{animation:uncover var(--rv-long) cubic-bezier(.65,0,.25,1) backwards;animation-delay:var(--rv-d)}
+.ch:not(.pre) .r:not(svg)::after{animation:scanhead var(--rv-long) cubic-bezier(.65,0,.25,1) backwards;animation-delay:var(--rv-d)}
 @keyframes uncover{from{transform:scaleY(1)}to{transform:scaleY(0)}}
 @keyframes scanhead{0%{transform:translate3d(0,0,0);opacity:1}88%{opacity:1}100%{transform:translate3d(0,100%,0);opacity:0}}
 
@@ -433,7 +462,7 @@ html.lenis,html.lenis body{height:auto}
 @media(max-width:620px){.dos2{grid-template-columns:1fr}}
 .dz{border:2px solid var(--fg);background:var(--bg);padding:16px 16px 14px;min-width:0}
 .dz .tag{font-size:11px;letter-spacing:.08em;opacity:.85;margin:0 0 6px}
-.dz h3{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(24px,2.3vw,32px);line-height:1;margin:0 0 8px}
+.dz h3{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(24px,2.3vw,32px);line-height:var(--lead-caps);margin:0 0 8px}
 .dz p:last-child{font-size:15.5px;line-height:1.45;margin:0}
 .road2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:34px;border-top:2px solid var(--fg);background:var(--bg)}
 @media(max-width:860px){.road2{grid-template-columns:1fr}}
@@ -458,7 +487,7 @@ html.lenis,html.lenis body{height:auto}
 .loot summary::-webkit-details-marker{display:none}
 .lno{font-family:var(--display);font-size:44px;line-height:.9;grid-row:span 3}
 .ltg{grid-column:2;font-size:11px;letter-spacing:.08em;color:var(--acc)}
-.loot h3{grid-column:2;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(24px,2.4vw,34px);line-height:1;margin:4px 0 6px}
+.loot h3{grid-column:2;font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(24px,2.4vw,34px);line-height:var(--lead-caps);margin:4px 0 6px}
 .loot summary p,.lnk2 p{grid-column:2;margin:0;font-size:15.5px;line-height:1.4}
 .loot .x{grid-column:3;grid-row:1/span 3;font-family:var(--display);font-size:34px;line-height:1;transition:transform .3s cubic-bezier(.16,1,.3,1)}
 .loot[open] .x{transform:rotate(45deg)}
@@ -467,7 +496,7 @@ html.lenis,html.lenis body{height:auto}
 .lnk2:hover h3,.loot summary:hover h3{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.08em}
 
 /* operator console: bottom left, small, writes only on events */
-.tty{position:fixed;z-index:7;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(300px,26vw);pointer-events:none;font-size:11px;letter-spacing:.04em;text-transform:none;color:#e8e4d9;background:#0b0b0b;border:1px solid rgba(242,239,230,.42);padding:6px 8px;opacity:0;transform:translate3d(0,8px,0);transition:opacity .35s ease,transform .35s ease;contain:layout paint}
+.tty{position:fixed;z-index:7;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(300px,26vw);pointer-events:none;font-size:11px;letter-spacing:.04em;text-transform:none;color:#e8e4d9;background:#0b0b0b;border:1px solid rgba(242,239,230,.42);padding:6px 8px;opacity:0;transform:translate3d(0,8px,0);transition:opacity .3s cubic-bezier(.16,1,.3,1),transform .3s cubic-bezier(.16,1,.3,1);contain:layout paint}
 .tty.on{opacity:1;transform:none}
 .tty p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:ttyin .25s steps(6,end)}
 .tty p:last-child{color:#ff7a4d}
@@ -496,8 +525,8 @@ html.lenis,html.lenis body{height:auto}
   .hero .name{min-width:0}
   #s0 .chips4 b{font-size:clamp(30px,3vw,44px)}
 }
-.fab{transition:opacity .3s,visibility 0s linear 0s}
-.fab.away{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s linear .3s}
+.fab{transition:opacity .3s,visibility 0s linear 0s,transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s cubic-bezier(.16,1,.3,1)}
+.fab.away{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s linear .3s,transform .22s,box-shadow .22s}
 .wu{margin-top:42px;border-top:2px solid var(--fg);padding-top:18px;background:var(--bg)}
 .wuh{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px 30px;align-items:end}
 .wuh h3{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(44px,6vw,84px);line-height:.9}
@@ -505,7 +534,7 @@ html.lenis,html.lenis body{height:auto}
 @media(max-width:760px){.wuh{grid-template-columns:1fr}}
 .wfeat,.wlist a{display:flex;flex-direction:column;gap:6px;text-decoration:none;border:2px solid var(--fg);background:var(--bg);padding:16px 18px 14px;min-width:0}
 .wfeat{margin-top:22px;border-width:3px}
-.wfeat b{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(28px,3vw,42px);line-height:1}
+.wfeat b{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(28px,3vw,42px);line-height:var(--lead-caps)}
 .wlist{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
 .wlist b{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:28px;line-height:1}
 .wmeta{font-size:11.5px;opacity:.85}
@@ -582,32 +611,46 @@ html.lenis,html.lenis body{height:auto}
 .triend{font-size:16.5px;line-height:1.5;max-width:46em}
 .trinav{display:flex;gap:10px;padding:0 16px 16px;flex-wrap:wrap}
 
+/* triage feedback, 2026-11-30. This is the one moment on the site where the reader has
+   committed to an answer, so it is the one place worth animating properly. Before this pass
+   the whole explanation block appeared in a single frame at full opacity, which reads as a
+   page replacement rather than as a response. Now the chosen button settles, then the verdict
+   lands, then each explanation arrives in the order the options were listed. Transform and
+   opacity only; the global reduced-motion rule switches all of it off. */
+.tbtn{transition:border-color .2s cubic-bezier(.16,1,.3,1),box-shadow .2s cubic-bezier(.16,1,.3,1),opacity .22s ease,color .2s ease}
+.tbtn.ok{animation:tbset .34s cubic-bezier(.2,.85,.2,1)}
+@keyframes tbset{0%{transform:scale(1)}38%{transform:scale(1.014)}100%{transform:scale(1)}}
+.trirev .verdict{animation:trin .34s cubic-bezier(.16,1,.3,1) backwards}
+.trirev dt,.trirev dd{animation:trin .34s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(var(--j,0)*64ms + 110ms)}
+.trirev .triend{animation:trin .34s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(var(--j,0)*64ms + 170ms)}
+@keyframes trin{from{opacity:0;transform:translate3d(0,7px,0)}to{opacity:1;transform:none}}
+
 /* how each station arrives. One decrypt family, a different mechanism per station,
    so the eighth reveal does not look like the first. */
 /* 02 FINDINGS: the cover is dragged off sideways and the case file lands from the right */
 .pre.rv-slam .r:not(svg)::before{transform:scaleX(1);transform-origin:100% 50%}
-.rv-slam.ch:not(.pre) .r:not(svg)::before{transform-origin:100% 50%;animation:slamoff .5s cubic-bezier(.2,.85,.2,1) backwards;animation-delay:calc(var(--i,0)*95ms + 110ms)}
+.rv-slam.ch:not(.pre) .r:not(svg)::before{transform-origin:100% 50%;animation:slamoff var(--rv-short) cubic-bezier(.2,.85,.2,1) backwards;animation-delay:var(--rv-d)}
 .rv-slam.ch:not(.pre) .r:not(svg)::after{animation:none;opacity:0}
-.rv-slam.ch:not(.pre) .r:not(svg){animation:flick .42s steps(1,end) backwards,slamin .5s cubic-bezier(.2,.85,.2,1) backwards;animation-delay:calc(var(--i,0)*95ms + 110ms)}
+.rv-slam.ch:not(.pre) .r:not(svg){animation:flick var(--rv-flick) steps(1,end) backwards,slamin var(--rv-short) cubic-bezier(.2,.85,.2,1) backwards;animation-delay:var(--rv-d)}
 @keyframes slamoff{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-@keyframes slamin{from{transform:translate3d(18px,0,0)}to{transform:translate3d(0,0,0)}}
+@keyframes slamin{from{transform:translate3d(26px,0,0)}to{transform:translate3d(0,0,0)}}
 /* 03 WRITEUPS and 06 TRIAGE: a print head wipes each block open left to right, no cover at all */
 .rv-wipe .r:not(svg)::before,.rv-wipe .r:not(svg)::after{display:none}
 .pre.rv-wipe .r:not(svg){clip-path:inset(0 100% 0 0);opacity:1}
-.rv-wipe.ch:not(.pre) .r:not(svg){animation:wipein .56s cubic-bezier(.35,0,.1,1) backwards;animation-delay:calc(var(--i,0)*62ms + 120ms)}
+.rv-wipe.ch:not(.pre) .r:not(svg){animation:wipein var(--rv-long) cubic-bezier(.35,0,.1,1) backwards;animation-delay:var(--rv-d)}
 @keyframes wipein{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -4px 0 0)}}
 /* 04 TOOLING and 07 YOUR MOVE: the cover collapses to a centre line and the panel settles out of it */
 .pre.rv-snap .r:not(svg)::before{transform:scaleY(1);transform-origin:50% 50%}
-.rv-snap.ch:not(.pre) .r:not(svg)::before{transform-origin:50% 50%;animation:snapoff .4s cubic-bezier(.7,0,.2,1) backwards;animation-delay:calc(var(--i,0)*85ms + 130ms)}
+.rv-snap.ch:not(.pre) .r:not(svg)::before{transform-origin:50% 50%;animation:snapoff var(--rv-short) cubic-bezier(.7,0,.2,1) backwards;animation-delay:var(--rv-d)}
 .rv-snap.ch:not(.pre) .r:not(svg)::after{animation:none;opacity:0}
-.rv-snap.ch:not(.pre) .r:not(svg){animation:flick .36s steps(1,end) backwards,snapin .4s cubic-bezier(.7,0,.2,1) backwards;animation-delay:calc(var(--i,0)*85ms + 130ms)}
+.rv-snap.ch:not(.pre) .r:not(svg){animation:flick var(--rv-flick) steps(1,end) backwards,snapin var(--rv-short) cubic-bezier(.7,0,.2,1) backwards;animation-delay:var(--rv-d)}
 @keyframes snapoff{from{transform:scaleY(1)}to{transform:scaleY(0)}}
 @keyframes snapin{from{transform:scale(.975)}to{transform:scale(1)}}
 /* 08 LOOT: the cover slides off to the right with a bright head running ahead of it */
 .pre.rv-peel .r:not(svg)::before{transform:translate3d(0,0,0)}
-.rv-peel.ch:not(.pre) .r:not(svg)::before{animation:peeloff .62s cubic-bezier(.6,0,.2,1) backwards;animation-delay:calc(var(--i,0)*88ms + 120ms)}
+.rv-peel.ch:not(.pre) .r:not(svg)::before{animation:peeloff var(--rv-long) cubic-bezier(.6,0,.2,1) backwards;animation-delay:var(--rv-d)}
 .rv-peel .r:not(svg)::after{background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--acc) 20%,transparent) calc(100% - 15px),var(--acc) calc(100% - 2px))}
-.rv-peel.ch:not(.pre) .r:not(svg)::after{animation:peelhead .62s cubic-bezier(.6,0,.2,1) backwards;animation-delay:calc(var(--i,0)*88ms + 120ms)}
+.rv-peel.ch:not(.pre) .r:not(svg)::after{animation:peelhead var(--rv-long) cubic-bezier(.6,0,.2,1) backwards;animation-delay:var(--rv-d)}
 @keyframes peeloff{from{transform:translate3d(0,0,0)}to{transform:translate3d(101%,0,0)}}
 @keyframes peelhead{0%{transform:translate3d(-100%,0,0);opacity:1}86%{opacity:1}100%{transform:translate3d(0,0,0);opacity:0}}
 /* nothing above may leave content hidden when motion is switched off */

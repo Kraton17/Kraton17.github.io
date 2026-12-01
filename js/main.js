@@ -11,12 +11,12 @@ function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 function clamp(x){return x<0?0:x>1?1:x}
 function ease(x){return x*x*(3-2*x)}
-var BOOT=reduce?0:1500,fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+var BOOT=reduce?0:700,fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 /* Smooth scroll. A mouse wheel moves the page in ~100px notches; the camera already eased between them, the DOM did not,
    so text stepped while the tunnel glided. Lenis eases the real scroll position, so both move on the same curve.
    Touch keeps native scrolling, reduced motion keeps everything native. Driven manually from the render loop. */
 var lenis=null;
-if(!reduce){try{lenis=new Lenis({autoRaf:false,lerp:.085,wheelMultiplier:.9,smoothWheel:true,anchors:{offset:0,duration:1.6}})}catch(e){lenis=null}}
+if(!reduce){try{lenis=new Lenis({autoRaf:false,lerp:.125,wheelMultiplier:1,smoothWheel:true,anchors:{offset:0,duration:1.1}})}catch(e){lenis=null}}
 window.__lenis=lenis;
 
 /* ---------- stations ---------- */
@@ -37,7 +37,7 @@ function ramp(x){return ease(clamp(x))}
 var G='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#/%$',HASH='########################',DOTS='........................';
 var pv=$('#pv'),pv1=$('#pv1'),pv2=$('#pv2'),pv3=$('#pv3'),pv4=$('#pv4'),scan=$('#scan'),pvB=-1,pvK=-1,pvO=0,pvY=-999;
 /* short decode on small mono labels: fixed-width type, so nothing reflows */
-function scr(node,txt){if(reduce){node.textContent=txt;return}var n=0;clearInterval(node._t);node._t=setInterval(function(){n++;var r='';for(var q=0;q<txt.length;q++)r+=q<n*2||txt[q]===' '?txt[q]:G[Math.floor(Math.random()*G.length)];node.textContent=r;if(n*2>=txt.length)clearInterval(node._t)},35)}
+function scr(node,txt){if(reduce){node.textContent=txt;return}var n=0,st=Math.max(2,Math.ceil(txt.length/10));clearInterval(node._t);node._t=setInterval(function(){n++;var r='';for(var q=0;q<txt.length;q++)r+=q<n*st||txt[q]===' '?txt[q]:G[Math.floor(Math.random()*G.length)];node.textContent=r;if(n*st>=txt.length)clearInterval(node._t)},35)}
 /* operator console: a tiny fixed log that only writes on events, never per frame */
 var ttyEl=document.getElementById('tty'),ttyQ=[],ttyBusy=false;
 function stamp(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)}
@@ -47,13 +47,13 @@ var ttyHide=0;
 function ttyNext(){var m=ttyQ.shift();if(m==null){ttyBusy=false;clearTimeout(ttyHide);ttyHide=setTimeout(function(){ttyEl.classList.remove('on')},1700);return}ttyBusy=true;ttyEl.classList.add('on');var line=el('p');line.textContent=stamp()+' '+m;ttyEl.appendChild(line);
   while(ttyEl.children.length>2)ttyEl.removeChild(ttyEl.firstChild);setTimeout(ttyNext,reduce?0:180)}
 /* labels inside a station decode in reading order when it arrives */
-function decodeIn(k){if(reduce)return;$$('.cid,.tag,.ltg,.wmeta,.rtag,.labh,.lane2>p,.wr>p.mono',Z[k].el).forEach(function(n,j){if(!n.dataset.txt)n.dataset.txt=n.textContent;setTimeout(function(){scr(n,n.dataset.txt)},220+j*90)})}
+function decodeIn(k){if(reduce)return;$$('.cid,.tag,.ltg,.wmeta,.rtag,.labh,.lane2>p,.wr>p.mono',Z[k].el).forEach(function(n,j){if(!n.dataset.txt)n.dataset.txt=n.textContent;setTimeout(function(){scr(n,n.dataset.txt)},150+Math.min(j,6)*70)})}
 var said={};
 function chatter(k){if(said[k])return;said[k]=1;var lab=$$('.cid,.tag,.ltg,.wmeta,.rtag',Z[k].el).slice(0,3).map(function(n){return (n.dataset.txt||n.textContent).toLowerCase().replace(/\s+/g,' ').trim()});
   lab.forEach(function(t){tty('[*] decrypting '+t+' ... ok')})}
 /* a station has just come into view: sweep a scan line down the screen */
 function arrive(k){if(reduce||!scan.animate||performance.now()<2600)return;scan.style.color=css(Z[k].acc);
-  scan.animate([{transform:'translate3d(0,-4px,0)',opacity:1},{transform:'translate3d(0,'+vh+'px,0)',opacity:.3}],{duration:820,easing:'cubic-bezier(.45,0,.2,1)'})}
+  scan.animate([{transform:'translate3d(0,-4px,0)',opacity:1},{transform:'translate3d(0,'+vh+'px,0)',opacity:.3}],{duration:620,easing:'cubic-bezier(.45,0,.2,1)'})}
 function track(){
   var sy=pageYOffset,i=0,k;
   for(k=1;k<NZ;k++){if(Z[k].top-sy<=vh*.55)i=k}
@@ -113,7 +113,7 @@ function track(){
 }
 if(!reduce)Z.forEach(function(z,k){if(k)z.el.classList.add('pre')});
 /* every block inside a station materialises in reading order */
-Z.forEach(function(z,k){if(!k)return;var n=4;$$('.lead,.steps>div,.case,.strip,.box,.wr>p,.post,.game>svg,.game>div,.next,.off,.rows,.teaser,.twin,.dz,.lane2,.fine,.loot,.wuh,.wfeat,.wlist>li,.wu>.more,.shelfh,.repo,.labcol,.labnote,.tri',z.el).forEach(function(x){x.classList.add('r');x.style.setProperty('--i',n++)})});
+Z.forEach(function(z,k){if(!k)return;var n=0;$$('.lead,.steps>div,.case,.strip,.box,.wr>p,.post,.game>svg,.game>div,.next,.off,.rows,.teaser,.twin,.dz,.lane2,.fine,.loot,.wuh,.wfeat,.wlist>li,.wu>.more,.shelfh,.repo,.labcol,.labnote,.tri',z.el).forEach(function(x){x.classList.add('r');x.style.setProperty('--i',n++)})});
 measure();
 
 /* ---------- the flight ---------- */
@@ -248,11 +248,11 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
 /* ---------- type and small motion ---------- */
 (function(){
   function fit(){$$('[data-fit]').forEach(function(n){var w=n.parentNode.clientWidth,m=document.createElement('span');m.style.cssText='display:inline-block;white-space:nowrap;font-size:100px;position:absolute;visibility:hidden;font-family:inherit';m.textContent=n.dataset.t;n.appendChild(m);var mw=m.getBoundingClientRect().width;n.removeChild(m);if(mw>0)n.style.fontSize=Math.floor(100*w/mw*.985)+'px'})}
-  $$('.name .ln').forEach(function(n,li){var t=n.textContent;n.dataset.t=t;n.textContent='';t.split('').forEach(function(c,i){var sp=el('span','ch1');sp.textContent=c;sp.style.animationDelay=(BOOT+li*180+i*45)+'ms';n.appendChild(sp)})});
+  $$('.name .ln').forEach(function(n,li){var t=n.textContent;n.dataset.t=t;n.textContent='';t.split('').forEach(function(c,i){var sp=el('span','ch1');sp.textContent=c;sp.style.animationDelay=(BOOT+li*95+i*24)+'ms';n.appendChild(sp)})});
   fit();addEventListener('resize',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
   var bt=$('#boot');if(reduce)bt.remove();else{setTimeout(function(){bt.classList.add('go')},BOOT);setTimeout(function(){bt.remove()},BOOT+1100)}
   if('IntersectionObserver' in window&&!reduce){
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);var n=e.target,to=+n.dataset.count,s=performance.now()+BOOT;(function f(now){var p=clamp((now-s)/1300);n.textContent=Math.round(to*(1-Math.pow(1-p,4)));if(p<1)requestAnimationFrame(f)})(s)})});$$('[data-count]').forEach(function(n){io.observe(n)});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);var n=e.target,to=+n.dataset.count,s=performance.now()+BOOT*.55;(function f(now){var p=clamp((now-s)/820);n.textContent=Math.round(to*(1-Math.pow(1-p,4)));if(p<1)requestAnimationFrame(f)})(s)})});$$('[data-count]').forEach(function(n){io.observe(n)});
   }
   /* headlines: split into words once, then the reveal is pure transform and opacity. The old per-frame
      character scramble rewrote the text every frame, which re-ran line layout on the largest type on the page. */
@@ -365,7 +365,7 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
 (function(){
   var out=$('#tout');if(!out)return;
   var L=[['c','whoami'],['o','nishad khobragade / cyber security / cardiff, uk'],
-    ['c','id'],['o','uid=1308428(kraton17) groups=htb(professional,lv60,57-owned),thm(top-10%),oscp(pen200-enrolled)'],
+    ['c','id'],['o','uid=1308428(kraton17) groups=htb(professional,lv60,57-owned),thm(top-10%)'],
     ['c','cat ./why.txt'],['o','I like the part after the exploit: explaining it so the team can fix it.'],
     ['c','ls ./record'],['o','caze-labs-2024/  msc-cardiff-2026/  bca-kju-2025/  bsides-crew/  ctf-winning-team/'],
     ['c','echo $STATUS'],['o','available now. open to relocating in the uk. soc, security analyst or junior pentest.']];
@@ -418,7 +418,7 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
    {k:['htb','hack the box','rank','machines','tryhackme','thm','level','top 100','lab'],q:'What are your HTB stats?',
     a:'Hack The Box: 57 machines owned, Professional rank, Level 60, and I previously reached the UK top 100. I completed the Active Directory track.\nTryHackMe: top 10 percent, 47 rooms, Offensive Pentesting path completed.'},
    {k:['oscp','cert','certs','certification','certifications','ceh','qualification','crest','training','course','courses'],q:'Do you have OSCP?',
-    a:'I do not hold OSCP yet. I am enrolled on PEN-200, the OffSec course behind it, with the exam targeted in 2027. On TryHackMe I completed the Offensive Pentesting path.'},
+    a:'I do not hold OSCP. On TryHackMe I completed the Offensive Pentesting path, and on Hack The Box I am at Professional rank with the Active Directory track finished.'},
    {k:['degree','education','msc','university','cardiff','grade','mark','bca','study'],q:'What is your degree?',
     a:'MSc Cyber Security and Technology at Cardiff University (2025 to 2026). The course is completed and the final result is pending. My dissertation was PrivBot, a Linux privilege escalation tool. Before that, a BCA from Kristu Jayanti University, Bengaluru.'},
    {k:['active directory','ad','kerberos','windows','domain','bloodhound','adcs'],q:'How strong is your Active Directory?',
@@ -440,7 +440,7 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
    {k:['contact','email','reach','linkedin','call','interview','hire','talk'],q:'How do I contact you?',
     a:'Email: nishadkhobragade78@gmail.com\nLinkedIn: linkedin.com/in/nishadkhobragade\nGitHub: github.com/Kraton17\nMy CV is at /cv.pdf on this site. Email is fastest.'},
    {k:['roadmap','plan','plans','next','future','goal','goals','five years','ambition'],q:'What is your roadmap?',
-    a:'Now: PEN-200 enrolled, exam targeted 2027.\nNext: a first role.\nAnd the real goal: a first role in a SOC, security analyst or penetration testing team where I can learn a house methodology from seniors and start delivering. Station 01 has the full done, now, next view.'},
+    a:'Now: writing up more machines as client-style reports.\nNext: a first role.\nAnd the real goal: a first role in a SOC, security analyst or penetration testing team where I can learn a house methodology from seniors and start delivering. Station 01 has the full done, now, next view.'},
    {k:['free','resource','resources','loot','checklist','prompt','download','template','cheat'],q:null,
     a:'Station 06 is a free loot drop, no sign-up: an Active Directory first-hour checklist, a prompt that turns raw notes into a client-ready finding, a 60 second guide for recruiters reading pentester CVs, and a home AD lab blueprint. Each has a copy button.'},
    {k:['cv','resume','résumé','download','pdf','role','roles','soc','analyst','looking for','position'],q:'What roles are you looking for?',
@@ -545,6 +545,12 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
       html+='<p class="triend">'+score+' of '+H.length+'. Every one of those was a judgement about evidence rather than a command, which is the whole argument of my dissertation: a rule engine can hold eighty-four of these judgements and never get bored at line two hundred, so the interesting question is what a language model adds on top of a core that already works without it. Each answer above has the shape of a finding too: what the evidence shows, what it does not show yet, and the one thing you would check before writing it down.</p>';
     }
     rev.innerHTML=html;rev.hidden=false;
+    /* the explanations arrive in the order the options were listed. --j goes on through CSSOM,
+       never as a style attribute: the page's CSP is style-src 'self' and a style attribute
+       parsed from markup is blocked by it. */
+    $$('dt',rev).forEach(function(n,j){n.style.setProperty('--j',j)});
+    $$('dd',rev).forEach(function(n,j){n.style.setProperty('--j',j)});
+    var te=rev.querySelector('.triend');if(te)te.style.setProperty('--j',h.opts.length);
     nxt.hidden=at===H.length-1;
     tty(right?'[+] triage host '+(at+1)+': path identified':'[!] triage host '+(at+1)+': that one is a trap');
   }
