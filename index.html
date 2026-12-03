@@ -173,13 +173,13 @@
         <div><dt>Overall risk</dt><dd><span class="sev crit">Critical</span></dd></div>
       </dl>
       <section class="repsec">
-        <h4 class="mono">Executive summary</h4>
+        <h4>Executive summary</h4>
         <p>Four chained findings in the <code>titanic.htb</code> booking application and its supporting Gitea instance led to full compromise of the host, from unauthenticated network access to root.</p>
         <p>An unauthenticated path traversal vulnerability in the ticket-download feature allowed retrieval of arbitrary files from the server, including application source and the database backing an internal Gitea instance. That database held password hashes, and one of them, for an account with a weak password, cracked against a standard wordlist within minutes, yielding valid SSH credentials. Once authenticated, an outdated version of ImageMagick running under a root-owned cron job was vulnerable to a shared-library search-order flaw, allowing arbitrary code execution as root.</p>
         <p class="repkey">No single finding here is exotic. The severity comes from the chain: a missing input check on one endpoint exposed enough internal information to defeat authentication entirely, and a scheduled task running a vulnerable third-party binary turned that foothold into full root.</p>
       </section>
       <section class="repsec">
-        <h4 class="mono">Summary of findings</h4>
+        <h4>Summary of findings</h4>
         <table class="reptab">
           <thead><tr><th class="cid2">ID</th><th>Finding</th><th>Severity</th><th class="cnum">CVSS v3.1</th><th class="ccwe">CWE</th></tr></thead>
           <tbody>
@@ -192,7 +192,7 @@
         <p class="repnote">The Critical overall rating reflects the chain from F1 to F4, not any single finding. F3 is marked unscored rather than given a number I cannot defend.</p>
       </section>
       <section class="repsec repfull">
-        <h4 class="mono">Finding 4, in full</h4>
+        <h4>Finding 4, in full</h4>
         <h5>Local privilege escalation via ImageMagick (CVE-2024-41817)</h5>
         <dl class="repfm mono">
           <div><dt>Severity</dt><dd><span class="sev hi">High</span></dd></div>
