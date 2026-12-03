@@ -58,7 +58,17 @@
 <section aria-labelledby="writeups">
   <h2 id="writeups">Writeups</h2>
   <p>Written as short posts: what I saw, why I tried what I tried, the chain and the lesson. All are retired Hack The Box machines.</p>
-  <p class="feature"><a target="_blank" href="https://github.com/Kraton17/hackthebox-writeups/blob/main/reports/Titanic-Report.md" rel="noopener noreferrer">Titanic, written as a client-style penetration test report</a>: executive summary, scope, findings with severity, impact and remediation.</p>
+  <div class="feature">
+    <h3>Titanic, written as a client would receive it</h3>
+    <p>Four chained findings in the <code>titanic.htb</code> booking application and its supporting Gitea instance led to full compromise of the host, from unauthenticated network access to root. No single finding is exotic. The severity comes from the chain: a missing input check on one endpoint exposed enough internal information to defeat authentication entirely, and a scheduled task running a vulnerable third-party binary turned that foothold into full root. Overall risk: Critical.</p>
+    <ul class="fl">
+      <li><b>F1</b> Unauthenticated path traversal, ticket download. High, CVSS 7.5, CWE-22.</li>
+      <li><b>F2</b> Internal service exposure via subdomain. Medium, CVSS 5.3, CWE-200.</li>
+      <li><b>F3</b> Weak password on an SSH-enabled account. Medium, not yet scored, CWE-521.</li>
+      <li><b>F4</b> Local privilege escalation via ImageMagick, CVE-2024-41817. High, CVSS 7.0, CWE-427.</li>
+    </ul>
+    <p><a target="_blank" href="https://github.com/Kraton17/hackthebox-writeups/blob/main/reports/Titanic-Report.md" rel="noopener noreferrer">Read the full report</a> or <a href="/#report">read it typeset on the main site</a>.</p>
+  </div>
   <ul class="wl">
     <li><a target="_blank" href="https://github.com/Kraton17/hackthebox-writeups/blob/main/Easy/Titanic.md" rel="noopener noreferrer">Titanic</a> (Linux): path traversal to a Gitea database, cracked hashes, then an ImageMagick library flaw in a root cron job.</li>
     <li><a target="_blank" href="https://github.com/Kraton17/hackthebox-writeups/blob/main/Easy/Usage.md" rel="noopener noreferrer">Usage</a> (Linux): blind SQL injection in a password reset form, an admin panel upload, then 7za wildcard abuse as root.</li>
@@ -98,7 +108,7 @@
   <h2 id="h-exp">Experience</h2>
   <ul>
     <li><strong>Cybersecurity Intern, Caze Labs</strong>, Bengaluru (Apr 2024 to Jul 2024). Behaviour analytics triage alongside senior engineers: surfaced anomalies, judged which were genuine risk and validated findings before escalation, contributing to fewer false positives.</li>
-    <li><strong>Customer Assistant, Tesco</strong>, Penarth (part time, May 2026 to present). Evening and weekend shifts alongside full-time postgraduate study.</li>
+    <li><strong>Tesco Colleague (part time)</strong>, Penarth, then Cardiff, UK (May 2026 to present). Evening and weekend shifts alongside full-time postgraduate study.</li>
   </ul>
 </section>
 

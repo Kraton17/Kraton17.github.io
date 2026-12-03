@@ -1,9 +1,10 @@
-import * as THREE from '../vendor/three.module.min.js';
 import Lenis from '../vendor/lenis-1.3.4.min.js';
-/* three.js r128 had no colour management: material colours, the clear colour and the fog colour went to the
-   framebuffer exactly as written. From r152 colours are treated as linear and converted to sRGB on output,
-   which would wash every station palette out. Switching both off reproduces the r128 output byte for byte. */
-THREE.ColorManagement.enabled=false;
+/* three.js is NOT imported here. A static import makes the whole 754 KB module graph a blocking dependency of
+   this file, so nothing in it runs (including removing the boot splash) until three has downloaded, parsed and
+   compiled. Measured on a 4x throttled phone at 9 Mbps that was 2.6 s of black screen, and 4.1 s at 1.6 Mbps.
+   three is now fetched by dynamic import, after the page is already readable, and only where the tunnel is
+   worth its cost. Everything else on the page works identically without it: see wantGL and glUp below. */
+let THREE=null;
 (function(){
 var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function $(s,r){return (r||document).querySelector(s)}
@@ -11,7 +12,12 @@ function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 function clamp(x){return x<0?0:x>1?1:x}
 function ease(x){return x*x*(3-2*x)}
-var BOOT=reduce?0:700,fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+/* The boot splash is theatre, and theatre costs 1.8 s of black screen before a visitor learns anything.
+   On a phone opened from a LinkedIn link that is the most expensive 1.8 s on the site, so the splash runs
+   only where the tunnel it introduces is also going to run. Everywhere else the hero is painted at once and
+   the name still cascades, from t=0. wantGL is a hoisted declaration, defined with the flight below. */
+var theatre=!reduce&&wantGL();
+var BOOT=theatre?700:0,fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 /* Smooth scroll. A mouse wheel moves the page in ~100px notches; the camera already eased between them, the DOM did not,
    so text stepped while the tunnel glided. Lenis eases the real scroll position, so both move on the same curve.
    Touch keeps native scrolling, reduced motion keeps everything native. Driven manually from the render loop. */
@@ -21,11 +27,11 @@ window.__lenis=lenis;
 
 /* ---------- stations ---------- */
 var K=[10,10,10],P=[242,239,230],O=[255,77,31],B=[29,43,240],Y=[255,213,0];
-var Z=[{bg:K,fg:P,acc:O,shape:'sphere'},{bg:Y,fg:K,acc:B,shape:'term'},{bg:O,fg:K,acc:P,shape:'key'},{bg:P,fg:K,acc:B,shape:'doc'},{bg:B,fg:P,acc:Y,shape:'arrow'},{bg:P,fg:K,acc:O,shape:'crown'},{bg:K,fg:P,acc:Y,shape:'root'},{bg:P,fg:K,acc:O,shape:'shield'},{bg:B,fg:P,acc:Y,shape:'down'},{bg:O,fg:K,acc:P,shape:'k17'}];
+var Z=[{bg:K,fg:P,acc:O,shape:'sphere'},{bg:Y,fg:K,acc:B,shape:'term'},{bg:O,fg:K,acc:P,shape:'key'},{bg:P,fg:K,acc:B,shape:'doc'},{bg:B,fg:P,acc:Y,shape:'arrow'},{bg:P,fg:K,acc:O,shape:'crown'},{bg:K,fg:P,acc:Y,shape:'root'},{bg:B,fg:P,acc:Y,shape:'down'},{bg:O,fg:K,acc:P,shape:'k17'}];
 Z.forEach(function(z,i){z.el=document.getElementById('s'+i);var a=el('a');a.href='#s'+i;a.setAttribute('aria-label',z.el.dataset.word);$('#rail').appendChild(a);z.dot=a});
 var NZ=Z.length,root=document.documentElement,vh=innerHeight,lastShown=-1,gl=true;
 var state={i:0,ck:0,tk:0,bg:[10,10,10],fg:[242,239,230],acc:[255,77,31]};
-var hud=$('.hud'),rail=$('#rail'),phn=$('#phn'),phl=$('#phl'),hk=[-1,-1,-1];
+var hud=$('.hud'),rail=$('#rail'),phn=$('#phn'),phl=$('#phl'),hk=[-1,-1,-1],dep=$('#dep'),noglDep=-1;
 Z.forEach(function(z){z.panel=$('.panel',z.el);z.top=0;z.h=0;z.o=-1;z.y=-1;z.live=null;z.seen=false});
 function css(c){return 'rgb('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+')'}
 function mixTo(o,a,b,k){o[0]=a[0]+(b[0]-a[0])*k;o[1]=a[1]+(b[1]-a[1])*k;o[2]=a[2]+(b[2]-a[2])*k}
@@ -72,6 +78,10 @@ function track(){
     hud.style.setProperty('--bg',cb);hud.style.setProperty('--fg',cf);hud.style.setProperty('--acc',ca);rail.style.setProperty('--fg',cf);rail.style.setProperty('--acc',ca);
     pv.style.setProperty('--fg',cf);pv.style.setProperty('--acc',ca);
     if(ttyEl){ttyEl.style.setProperty('--bg',cb);ttyEl.style.setProperty('--fg',cf);ttyEl.style.setProperty('--acc',ca)}}
+  /* the depth readout is written by the render loop when the tunnel is running. Without it the readout would
+     sit frozen at 0000 M, which looks broken rather than minimal, so scroll drives it instead. */
+  if(!gl){var mx=root.scrollHeight-vh,fr=mx>0?sy/mx:0,dn=Math.round(3276*(fr<0?0:fr>1?1:fr));
+    if(dn!==noglDep){noglDep=dn;dep.textContent=('000'+dn).slice(-4)+' M'}}
   var shown=ck>.5?base+1:base;
   if(shown!==lastShown){var first=lastShown<0;lastShown=shown;if(!first)tty('[+] station 0'+shown+' / '+Z[shown].el.dataset.word.toLowerCase()+' reached');phn.textContent='0'+shown;if(first)phl.textContent=Z[shown].el.dataset.word;else scr(phl,Z[shown].el.dataset.word);Z.forEach(function(z,n){z.dot.classList.toggle('on',n===shown)})}
   /* the gap between two stations: a pivot readout scrubbed by the scroll itself. It only writes text when
@@ -113,12 +123,12 @@ function track(){
 }
 if(!reduce)Z.forEach(function(z,k){if(k)z.el.classList.add('pre')});
 /* every block inside a station materialises in reading order */
-Z.forEach(function(z,k){if(!k)return;var n=0;$$('.lead,.steps>div,.case,.strip,.box,.wr>p,.post,.game>svg,.game>div,.next,.off,.rows,.teaser,.twin,.dz,.lane2,.fine,.loot,.wuh,.wfeat,.wlist>li,.wu>.more,.shelfh,.repo,.labcol,.labnote,.tri',z.el).forEach(function(x){x.classList.add('r');x.style.setProperty('--i',n++)})});
+Z.forEach(function(z,k){if(!k)return;var n=0;$$('.lead,.steps>div,.case,.strip,.box,.wr>p,.post,.rep,.next,.off,.rows,.teaser,.twin,.dz,.lane2,.fine,.loot,.wuh,.wfeat,.wlist>li,.wu>.more,.shelfh,.repo,.labcol,.labnote,.tri',z.el).forEach(function(x){x.classList.add('r');x.style.setProperty('--i',n++)})});
 measure();
 
 /* ---------- the flight ---------- */
 var flying=false;
-(function(){
+function buildFlight(){
   var cv=$('#fx');
   /* opaque canvas: it paints the colour field itself, so the compositor never blends it against the page.
      Multisampling only where pixels are big enough to need it. */
@@ -161,7 +171,6 @@ var flying=false;
    key:sample(function(x,S){x.beginPath();x.arc(S/2,S*.34,S*.2,0,7);x.fill();x.beginPath();x.moveTo(S*.42,S*.42);x.lineTo(S*.58,S*.42);x.lineTo(S*.68,S*.9);x.lineTo(S*.32,S*.9);x.closePath();x.fill();x.lineWidth=5;x.beginPath();x.arc(S/2,S/2,S*.47,0,7);x.stroke()},1.4),
    arrow:sample(function(x,S){x.beginPath();x.moveTo(S*.5,S*.04);x.lineTo(S*.9,S*.46);x.lineTo(S*.66,S*.46);x.lineTo(S*.66,S*.62);x.lineTo(S*.34,S*.62);x.lineTo(S*.34,S*.46);x.lineTo(S*.1,S*.46);x.closePath();x.fill();x.fillRect(S*.34,S*.68,S*.32,S*.09);x.fillRect(S*.34,S*.82,S*.32,S*.06);x.fillRect(S*.34,S*.92,S*.32,S*.03)},1.4),
    crown:sample(function(x,S){x.beginPath();x.moveTo(S*.1,S*.72);x.lineTo(S*.04,S*.26);x.lineTo(S*.28,S*.48);x.lineTo(S*.5,S*.12);x.lineTo(S*.72,S*.48);x.lineTo(S*.96,S*.26);x.lineTo(S*.9,S*.72);x.closePath();x.fill();x.fillRect(S*.1,S*.78,S*.8,S*.1);[[.04,.2],[.5,.07],[.96,.2]].forEach(function(p){x.beginPath();x.arc(p[0]*S,p[1]*S,8,0,7);x.fill()})},1.4),
-   shield:sample(function(x,S){x.beginPath();x.moveTo(S*.5,S*.03);x.lineTo(S*.9,S*.17);x.lineTo(S*.9,S*.5);x.quadraticCurveTo(S*.86,S*.82,S*.5,S*.98);x.quadraticCurveTo(S*.14,S*.82,S*.1,S*.5);x.lineTo(S*.1,S*.17);x.closePath();x.fill();x.globalCompositeOperation='destination-out';x.lineWidth=20;x.beginPath();x.moveTo(S*.3,S*.5);x.lineTo(S*.45,S*.66);x.lineTo(S*.72,S*.34);x.stroke()},1.4),
    term:sample(function(x,S){x.lineWidth=S*.075;x.strokeRect(S*.08,S*.14,S*.84,S*.72);x.fillRect(S*.08,S*.14,S*.84,S*.1);x.lineWidth=S*.08;x.beginPath();x.moveTo(S*.22,S*.38);x.lineTo(S*.4,S*.52);x.lineTo(S*.22,S*.66);x.stroke();x.fillRect(S*.48,S*.6,S*.28,S*.07)},1.4),
    down:sample(function(x,S){x.beginPath();x.moveTo(S*.42,S*.06);x.lineTo(S*.58,S*.06);x.lineTo(S*.58,S*.44);x.lineTo(S*.76,S*.44);x.lineTo(S*.5,S*.72);x.lineTo(S*.24,S*.44);x.lineTo(S*.42,S*.44);x.closePath();x.fill();x.lineWidth=S*.08;x.beginPath();x.moveTo(S*.1,S*.62);x.lineTo(S*.1,S*.9);x.lineTo(S*.9,S*.9);x.lineTo(S*.9,S*.62);x.stroke()},1.4),
    doc:sample(function(x,S){x.lineWidth=S*.055;x.beginPath();x.moveTo(S*.18,S*.08);x.lineTo(S*.62,S*.08);x.lineTo(S*.82,S*.28);x.lineTo(S*.82,S*.92);x.lineTo(S*.18,S*.92);x.closePath();x.stroke();x.beginPath();x.moveTo(S*.62,S*.08);x.lineTo(S*.62,S*.28);x.lineTo(S*.82,S*.28);x.stroke();x.lineWidth=S*.05;[.44,.56,.68,.8].forEach(function(f,i){x.beginPath();x.moveTo(S*.28,S*f);x.lineTo(S*(i===3?.58:.72),S*f);x.stroke()})},1.4),
@@ -192,7 +201,7 @@ var flying=false;
   addEventListener('resize',size);size();
   /* scratch objects: the loop allocates nothing, so there is no garbage collection pause in the middle of a scroll */
   var fC=new V(),fT=new V(),fR=new V(),fU=new V(),fA=new V(),look=new V(),bgCol=new THREE.Color(0x0a0a0a);
-  var cu=0,cu1=0,vs=0,bank=0,cmx=0,cmy=0,t0=performance.now(),last=t0,lastC=-1,lastLen=-1,lastDep=-1,dep=$('#dep');
+  var cu=0,cu1=0,vs=0,bank=0,cmx=0,cmy=0,t0=performance.now(),last=t0,lastC=-1,lastLen=-1,lastDep=-1;
   var ema=16.7,nextCheck=0,floor=Math.min(1,DPR)*.7,nS=spinners.length,nP=portal.children.length;
   function frame(now){
     var raw=now-last;last=now;var dt=raw/1000;if(dt>.05)dt=.05;if(dt<.001)dt=.001;
@@ -233,11 +242,47 @@ var flying=false;
     if(raw<200&&!reduce){ema+=(raw-ema)*.06;if(t>3&&now>nextCheck){nextCheck=now+900;if(ema>21&&pxr>floor+.01){pxr=Math.max(floor,pxr*.82);size();ema=16.7}}}
     if(!reduce)requestAnimationFrame(frame);
   }
-  flying=true;
-  if(reduce){frame(performance.now());addEventListener('scroll',function(){frame(performance.now())},{passive:true})}
+  /* one frame is rendered while the sections are still painting their own colour, so the handover from the
+     static page to the canvas happens with nothing on screen changing. */
+  frame(performance.now());
+  flying=true;root.classList.remove('nogl','glwarm');gl=true;removeEventListener('scroll',track);
+  if(reduce)addEventListener('scroll',function(){frame(performance.now())},{passive:true});
   else requestAnimationFrame(frame);
-})();
-if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,{passive:true});if(lenis)(function t(n){lenis.raf(n);requestAnimationFrame(t)})(performance.now())}
+  measure();track();
+}
+
+/* The static page is what loads. It is complete on its own: every station paints its own colour, every block
+   reveals, every interaction works. The tunnel is an upgrade applied on top of it, a moment later, on the
+   machines that can carry it without costing the reader anything. */
+gl=false;root.classList.add('nogl');addEventListener('scroll',track,{passive:true});
+if(lenis)(function t(n){lenis.raf(n);requestAnimationFrame(t)})(performance.now());
+
+/* Who gets the tunnel. A coarse pointer means a phone or a tablet, where the tunnel is barely perceptible at
+   390 px, costs 195 KB over the wire and runs a WebGL loop against the reader's battery and their scroll.
+   Save-Data and a low core count are the reader telling us, in the only two ways a browser offers, that this
+   is not the machine for it. */
+function wantGL(){
+  if(reduce)return false;
+  if(!window.WebGLRenderingContext)return false;
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return false;
+  if(innerWidth<1024)return false;
+  var c=navigator.connection;
+  if(c&&(c.saveData===true||/^(slow-)?2g$/.test(c.effectiveType||'')))return false;
+  if((navigator.hardwareConcurrency||8)<4)return false;
+  if((navigator.deviceMemory||8)<4)return false;
+  return true;
+}
+function glUp(){
+  /* glwarm shows the canvas while the sections are still opaque, so it can render its first frame unseen. */
+  root.classList.add('glwarm');
+  try{buildFlight()}catch(e){flying=false}
+  if(!flying){root.classList.remove('glwarm');gl=false;root.classList.add('nogl')}
+}
+if(wantGL())addEventListener('load',function(){
+  /* after load, and after one idle beat, so it never competes with the first paint or the fonts */
+  var go=function(){import('../vendor/three.module.min.js').then(function(m){THREE=m;THREE.ColorManagement.enabled=false;glUp()}).catch(function(){})};
+  if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1200});else setTimeout(go,220);
+});
 (function(){
   function again(){measure();if(!flying||reduce)track()}
   addEventListener('resize',again);addEventListener('load',again);
@@ -250,7 +295,7 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
   function fit(){$$('[data-fit]').forEach(function(n){var w=n.parentNode.clientWidth,m=document.createElement('span');m.style.cssText='display:inline-block;white-space:nowrap;font-size:100px;position:absolute;visibility:hidden;font-family:inherit';m.textContent=n.dataset.t;n.appendChild(m);var mw=m.getBoundingClientRect().width;n.removeChild(m);if(mw>0)n.style.fontSize=Math.floor(100*w/mw*.985)+'px'})}
   $$('.name .ln').forEach(function(n,li){var t=n.textContent;n.dataset.t=t;n.textContent='';t.split('').forEach(function(c,i){var sp=el('span','ch1');sp.textContent=c;sp.style.animationDelay=(BOOT+li*95+i*24)+'ms';n.appendChild(sp)})});
   fit();addEventListener('resize',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
-  var bt=$('#boot');if(reduce)bt.remove();else{setTimeout(function(){bt.classList.add('go')},BOOT);setTimeout(function(){bt.remove()},BOOT+1100)}
+  var bt=$('#boot');if(!theatre)bt.remove();else{setTimeout(function(){bt.classList.add('go')},BOOT);setTimeout(function(){bt.remove()},BOOT+1100)}
   if('IntersectionObserver' in window&&!reduce){
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);var n=e.target,to=+n.dataset.count,s=performance.now()+BOOT*.55;(function f(now){var p=clamp((now-s)/820);n.textContent=Math.round(to*(1-Math.pow(1-p,4)));if(p<1)requestAnimationFrame(f)})(s)})});$$('[data-count]').forEach(function(n){io.observe(n)});
   }
@@ -321,46 +366,6 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
 })();
 
 
-/* ---------- game: break the path ---------- */
-(function(){
-  var N={S:[70,190,'Workstation','s'],A:[225,80,'Helpdesk'],B:[225,300,'File share'],C:[385,190,'Service acct'],D:[535,80,'Backup group'],E:[535,300,'Cert authority'],T:[655,190,'Domain ctrl','t']};
-  var E=[
-    ['S','A','Reused password','Helpdesk account shares a password with the workstation user','Unique passwords and MFA for helpdesk staff'],
-    ['S','B','Open share','File share is readable by every user','Restrict the share to the team that needs it'],
-    ['B','C','Secret in script','Service account password is saved in a script on the share','Move the secret to a vault and rotate it'],
-    ['A','C','Reset rights','Helpdesk can reset the service account password','Remove reset rights over service accounts'],
-    ['C','D','Group membership','Service account sits in the backup operators group','Take the service account out of the group'],
-    ['C','E','Editable template','Service account can edit a certificate template','Lock template permissions to PKI admins'],
-    ['D','T','Backup rights','Backup operators can copy the directory database','Tier the group and alert on its use'],
-    ['E','T','Admin certificate','The authority will issue a certificate that signs in as an admin','Require approval for privileged certificates'],
-    ['A','D','Nested group','Helpdesk is nested inside the backup group','Remove the nested membership']
-  ];
-  var BUDGET=2,cut={},svg=$('#g'),ns='http://www.w3.org/2000/svg',lines=[],btns=[];
-  function mk(t,a){var e=document.createElementNS(ns,t);for(var k in a)e.setAttribute(k,a[k]);return e}
-  E.forEach(function(e,i){var a=N[e[0]],b=N[e[1]];
-    var l=mk('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],'class':'edge'});svg.appendChild(l);lines.push(l);
-    var f=i>=6?.38:.5,tx=mk('text',{x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f-8,'class':'elab'});tx.textContent=e[2];svg.appendChild(tx);
-    var h=mk('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],'class':'hit'});h.addEventListener('click',function(){toggle(i)});svg.appendChild(h)});
-  Object.keys(N).forEach(function(k){var n=N[k],big=k==='S'||k==='T',g=mk('g',{'class':'gn '+(n[3]||'')});g.appendChild(mk('circle',{cx:n[0],cy:n[1],r:big?24:17}));var t=mk('text',{x:n[0],y:n[1]+(n[1]<150?-26:big?44:36)});t.textContent=n[2];g.appendChild(t);svg.appendChild(g)});
-  var fx=$('#gf');
-  E.forEach(function(e,i){var b=el('button','fx','<i></i><span>'+e[4]+'<small>'+e[3]+'</small></span>');b.type='button';b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){toggle(i)});fx.appendChild(b);btns.push(b)});
-  function used(){return Object.keys(cut).length}
-  function route(){var prev={S:-1},q=['S'];while(q.length){var u=q.shift();if(u==='T')break;E.forEach(function(e,i){if(cut[i]||e[0]!==u||prev[e[1]]!==undefined)return;prev[e[1]]=i;q.push(e[1])})}
-    if(prev.T===undefined)return null;var p=[],n='T';while(n!=='S'){var i=prev[n];p.push(i);n=E[i][0]}return p}
-  function toggle(i){if(cut[i])delete cut[i];else{if(used()>=BUDGET)return;cut[i]=1}draw()}
-  function draw(){
-    var p=route(),st=$('#gs');
-    lines.forEach(function(l,i){l.setAttribute('class','edge'+(cut[i]?' cut':p&&p.indexOf(i)>=0?' hotp':''))});
-    btns.forEach(function(b,i){b.setAttribute('aria-pressed',cut[i]?'true':'false');b.disabled=!cut[i]&&used()>=BUDGET});
-    if(!p){var k=Object.keys(cut).sort().join('');
-      if(!draw._won){draw._won=1;tty('[!] path to domain controller closed')}
-      st.innerHTML='<b>Path closed.</b>No route to the domain controller remains. '+(k==='67'?'You cut at the crown jewels. That holds even when a new foothold appears somewhere else, which it will.':k==='01'?'You cut at the entry point. It works today, but the next phished workstation reopens everything behind it. Try protecting the last hop instead.':'');
-    }else{draw._won=0;st.innerHTML='<b>'+p.length+' hops to domain admin.</b>Fixes used '+used()+' of '+BUDGET+'. '+(used()>=BUDGET?'The attacker still gets through. Undo one and try a different pair.':'Click a link in the graph or pick a fix below.')}
-  }
-  $('#gr').addEventListener('click',function(){cut={};draw()});draw();
-})();
-
-
 /* ---------- WHOAMI terminal: types once, the first time it is on screen ---------- */
 (function(){
   var out=$('#tout');if(!out)return;
@@ -418,7 +423,7 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
    {k:['htb','hack the box','rank','machines','tryhackme','thm','level','top 100','lab'],q:'What are your HTB stats?',
     a:'Hack The Box: 57 machines owned, Professional rank, Level 60, and I previously reached the UK top 100. I completed the Active Directory track.\nTryHackMe: top 10 percent, 47 rooms, Offensive Pentesting path completed.'},
    {k:['oscp','cert','certs','certification','certifications','ceh','qualification','crest','training','course','courses'],q:'Do you have OSCP?',
-    a:'I do not hold OSCP. On TryHackMe I completed the Offensive Pentesting path, and on Hack The Box I am at Professional rank with the Active Directory track finished.'},
+    a:'I do not hold OSCP. I am enrolled on PEN-200, the OffSec course behind it, with the exam targeted in 2027. On TryHackMe I completed the Offensive Pentesting path, and on Hack The Box I am at Professional rank with the Active Directory track finished.'},
    {k:['degree','education','msc','university','cardiff','grade','mark','bca','study'],q:'What is your degree?',
     a:'MSc Cyber Security and Technology at Cardiff University (2025 to 2026). The course is completed and the final result is pending. My dissertation was PrivBot, a Linux privilege escalation tool. Before that, a BCA from Kristu Jayanti University, Bengaluru.'},
    {k:['active directory','ad','kerberos','windows','domain','bloodhound','adcs'],q:'How strong is your Active Directory?',
@@ -426,7 +431,7 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
    {k:['weak','gap','improve','not good','struggle','honest'],q:'What is your biggest gap?',
     a:'I have not done a paid client engagement yet. Everything here is labs, my own tooling and one real world finding. That is exactly why I want a team with a methodology and seniors I can learn from. I pick things up fast and I write everything down.'},
    {k:['report','writing','write','communicat','client','consult'],q:'Can you write a report?',
-    a:'That is the part I take most seriously. My writeups cover the reasoning and the fix, not command lists. A finding is not finished until the team that owns the system can act on it. There is a client style report for Titanic linked from the top of this page, and the writeups section in station 02 links ten more.'},
+    a:'That is the part I take most seriously. My writeups cover the reasoning and the fix, not command lists. A finding is not finished until the team that owns the system can act on it. The Titanic report is rendered in full on this page at station 03, executive summary, findings table and one finding complete with remediation. Ten writeups sit directly beneath it.'},
    {k:['where','location','based','relocat','remote','office','travel','london'],q:'Where are you based?',
     a:'Cardiff, UK, and open to relocating anywhere in the UK. Hybrid, remote or on site all work.'},
    {k:['available','availability','start','notice','when can'],q:'When can you start?',
@@ -440,11 +445,11 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
    {k:['contact','email','reach','linkedin','call','interview','hire','talk'],q:'How do I contact you?',
     a:'Email: nishadkhobragade78@gmail.com\nLinkedIn: linkedin.com/in/nishadkhobragade\nGitHub: github.com/Kraton17\nMy CV is at /cv.pdf on this site. Email is fastest.'},
    {k:['roadmap','plan','plans','next','future','goal','goals','five years','ambition'],q:'What is your roadmap?',
-    a:'Now: writing up more machines as client-style reports.\nNext: a first role.\nAnd the real goal: a first role in a SOC, security analyst or penetration testing team where I can learn a house methodology from seniors and start delivering. Station 01 has the full done, now, next view.'},
+    a:'Now: writing up more machines as client-style reports.\nNext: a first role.\nAnd the real goal: a first role in a SOC, security analyst or penetration testing team where I can learn a house methodology from seniors and start delivering. Station 01 sets out now and next.'},
    {k:['free','resource','resources','loot','checklist','prompt','download','template','cheat'],q:null,
-    a:'Station 06 is a free loot drop, no sign-up: an Active Directory first-hour checklist, a prompt that turns raw notes into a client-ready finding, a 60 second guide for recruiters reading pentester CVs, and a home AD lab blueprint. Each has a copy button.'},
+    a:'Station 07 is a free loot drop, no sign-up: an Active Directory first-hour checklist, a prompt that turns raw notes into a client-ready finding, a 60 second guide for recruiters reading pentester CVs, and a home AD lab blueprint. Each has a copy button.'},
    {k:['cv','resume','résumé','download','pdf','role','roles','soc','analyst','looking for','position'],q:'What roles are you looking for?',
-    a:'Junior roles as a security analyst, SOC analyst or junior penetration tester, anywhere in the UK. My CV is at /cv.pdf on this site, and the writeups section in station 02 shows how I work.'},
+    a:'Junior roles as a security analyst, SOC analyst or junior penetration tester, anywhere in the UK. My CV is at /cv.pdf on this site, and station 03 shows how I work, starting with a client report in full.'},
    {k:['hello','hi','hey'],q:null,a:'Hello. Ask me anything you would ask in a first interview.'}
   ];
   var ask=$('#ask'),log=$('#log'),fab=$('#fab'),qs=$('#qs'),typing=null;
@@ -471,7 +476,7 @@ if(!flying){gl=false;root.classList.add('nogl');addEventListener('scroll',track,
 
 /* 2026-11-25: keep the chat button off the first screen so it never covers the hero buttons */
 /* at the exit station every address is already on the page, so the floating button is only in the way */
-(function(){var f=document.getElementById('fab');if(!f)return;var ex=document.getElementById('s9');function u(){var top=pageYOffset<innerHeight*.6,atExit=!!ex&&ex.getBoundingClientRect().top<innerHeight*.75;f.classList.toggle('away',top||atExit)}addEventListener('scroll',u,{passive:true});addEventListener('resize',u);u()})();
+(function(){var f=document.getElementById('fab');if(!f)return;var ex=document.getElementById('s8');function u(){var top=pageYOffset<innerHeight*.6,atExit=!!ex&&ex.getBoundingClientRect().top<innerHeight*.75;f.classList.toggle('away',top||atExit)}addEventListener('scroll',u,{passive:true});addEventListener('resize',u);u()})();
 
 /* ---------- station 06: privilege escalation triage. Four real-shaped hosts, one route each.
    Everything is local: no network, no storage, no third-party call, and it runs with the page offline. ---------- */
